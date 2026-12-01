@@ -1,27 +1,54 @@
-name: Shared regression verification
+name: Integrated feature verification
 on:
   push:
     branches: [ci-verify-shared-fixes]
 permissions:
   contents: read
 jobs:
-  focused-linux:
+  integration:
+    name: PR ${{ matrix.feature.number }} (${{ matrix.engine == '1' && 'Rust' || 'Python' }})
     runs-on: ubuntu-22.04
-    timeout-minutes: 20
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        feature:
+          - {number: 1597, sha: 77e05e30afc99067dba763bc5e63502bf8899e72}
+          - {number: 1599, sha: 757a3aeb7cdbdc0517909d0c5f48910867ec1f5b}
+          - {number: 1643, sha: d281b8b9986d61fc9382049a569ceb73083c1c82}
+          - {number: 1645, sha: b4dc1b285723e77ca08eb6dff34d02db5e016959}
+          - {number: 1647, sha: e42e02f02ab4ba5bd8bad33604cadf8745a6e36e}
+        engine: ['0', '1']
     env:
       QT_QPA_PLATFORM: offscreen
-      INGETRAZO_RUST: '0'
+      INGETRAZO_RUST: ${{ matrix.engine }}
+      FEATURE_SHA: ${{ matrix.feature.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge the pinned feature commit with the shared fixes
+        run: |
+          git fetch --no-tags https://github.com/ingelibre/ingetrazo.git "$FEATURE_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$FEATURE_SHA"
+          git -c user.name='CI verification' -c user.email='verification@example.invalid' merge --no-ff --no-commit FETCH_HEAD
+          git diff --cached --check
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0
-      - run: python -m pip install -r requirements.txt
-      - name: Tray, variable and first-paint checks
-        run: python -m pytest -q --tb=short tests/test_tray_scroll_anchor.py tests/test_variables_panel.py tests/test_extension_manager.py::test_on_windows_the_manager_appears_only_once_painted
-      - name: Snap and rectangle checks
-        if: always()
-        run: python -m pytest -q --tb=short tests/test_a_shape_on_the_face_under_the_cursor.py tests/test_thin_rectangle_keeps_its_width_389.py tests/test_axis_lock_released_after_operation.py
+      - run: python -m pip install -r requirements.txt ifcopenshell==0.8.5
+      - name: Build the Rust engine
+        if: matrix.engine == '1'
+        run: |
+          python -m pip install maturin
+          maturin build --release --locked --manifest-path rust/ingetrazo_core/Cargo.toml --out "$RUNNER_TEMP/wheels"
+          python -m pip install "$RUNNER_TEMP"/wheels/*.whl
+      - name: Verify the selected engine
+        run: |
+          python -c 'import os; from core._native import engine; expected = "Rust" if os.environ["INGETRAZO_RUST"] == "1" else "Python"; print(engine()); assert engine() == expected'
+      - name: Run the complete test suite
+        run: python -u scripts/pytest_batches.py --batches 12 tests
