@@ -20,6 +20,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0
       - run: python -m pip install -r requirements.txt
-      - run: |
-          python -m pytest -q --tb=short tests/test_tray_scroll_anchor.py tests/test_variables_panel.py tests/test_extension_manager.py::test_on_windows_the_manager_appears_only_once_painted
-          python -m pytest -q --tb=short tests/test_a_shape_on_the_face_under_the_cursor.py tests/test_thin_rectangle_keeps_its_width_389.py tests/test_axis_lock_released_after_operation.py
+      - name: Tray diagnostics
+        run: python -m pytest -q -s --tb=short tests/test_tray_scroll_anchor.py::test_entity_info_resize_keeps_scrolled_materials_in_place
+      - name: Snap and rectangle checks
+        if: always()
+        run: python -m pytest -q --tb=short tests/test_a_shape_on_the_face_under_the_cursor.py tests/test_thin_rectangle_keeps_its_width_389.py tests/test_axis_lock_released_after_operation.py

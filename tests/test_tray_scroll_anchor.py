@@ -157,13 +157,17 @@ def test_entity_info_resize_keeps_scrolled_materials_in_place():
         scroll.verticalScrollBar().setValue(600)
         _settle()
         before = library.mapToGlobal(QPoint()).y()
+        print("BEFORE", before, scroll.verticalScrollBar().value(), scroll.widget().height(), panel.height(), panel._steady)
+
         sc.select([face])
         panel.refresh()
         _settle()
+        print("SETTLED", library.mapToGlobal(QPoint()).y(), scroll.verticalScrollBar().value(), scroll.widget().height(), panel.height(), panel._steady)
         assert library.mapToGlobal(QPoint()).y() == before
         sc.clear_selection()
         panel.refresh()
         _settle()
+        print("SETTLED", library.mapToGlobal(QPoint()).y(), scroll.verticalScrollBar().value(), scroll.widget().height(), panel.height(), panel._steady)
         assert library.mapToGlobal(QPoint()).y() == before
     finally:
         scroll.close()

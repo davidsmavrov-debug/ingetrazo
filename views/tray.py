@@ -7439,6 +7439,11 @@ class _ScrollAnchor(QObject):
     def eventFilter(self, obj, event) -> bool:
         from PySide6.QtCore import QEvent, QTimer
 
+        if event.type() in (QEvent.Move, QEvent.Resize):
+            print("ANCHOR", event.type(), obj._btn.text(), "y", obj.y(), "h", obj.height(),
+                  "bar", self._scroll.verticalScrollBar().value(), "target", self._target,
+                  (event.oldPos().y(), event.pos().y()) if event.type() == QEvent.Move
+                  else (event.oldSize().height(), event.size().height()), flush=True)
         if event.type() != QEvent.Move:
             return False
         old_y, new_y = event.oldPos().y(), event.pos().y()
