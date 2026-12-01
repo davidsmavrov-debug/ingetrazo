@@ -13,11 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         feature:
-          - {number: 1597, sha: 77e05e30afc99067dba763bc5e63502bf8899e72}
-          - {number: 1599, sha: 757a3aeb7cdbdc0517909d0c5f48910867ec1f5b}
-          - {number: 1643, sha: d281b8b9986d61fc9382049a569ceb73083c1c82}
-          - {number: 1645, sha: b4dc1b285723e77ca08eb6dff34d02db5e016959}
-          - {number: 1647, sha: e42e02f02ab4ba5bd8bad33604cadf8745a6e36e}
+          - {number: 1643, sha: 65cbb579802ae21b29372eb9acd90d9624b63c3b}
         engine: ['0', '1']
     env:
       QT_QPA_PLATFORM: offscreen
